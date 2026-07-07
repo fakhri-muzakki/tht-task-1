@@ -37,7 +37,7 @@
 
                 <p>
                     <span class="font-semibold">Database:</span>
-                    MySQL / PostgreSQL
+                    PostgreSQL
                 </p>
 
                 <p>

@@ -18,6 +18,7 @@ REST API built with PHP and Laravel 12 for a simple online store.
 - PHP 8.3+
 - Laravel 12
 - PostgreSQL
+- PHPUnit
 - UUID primary keys
 
 ## Business Rules
@@ -178,3 +179,116 @@ Response:
     }
 }
 ```
+
+## Testing
+
+This project provides two types of testing:
+
+- **Feature Tests** using PHPUnit to verify API functionality.
+- **Flash Sale Race Condition Test** to demonstrate that the application safely handles concurrent orders without allowing negative inventory.
+
+---
+
+### Running Feature Tests
+
+Run all feature tests using:
+
+```bash
+php artisan test
+```
+
+Or run a specific test class:
+
+```bash
+php artisan test --filter=ProductTest
+```
+
+```bash
+php artisan test --filter=OrderTest
+```
+
+The feature tests cover:
+
+- Product CRUD operations
+- Order creation
+- Order retrieval
+- Inventory validation
+- Proper HTTP status codes and JSON responses
+
+---
+
+### Flash Sale Race Condition Test
+
+This project includes a custom Artisan command to simulate a flash sale scenario where multiple customers attempt to purchase the same product simultaneously.
+
+#### Start the API Server
+
+Before running the flash sale test, make sure the Laravel server is running.
+
+```bash
+php artisan serve
+```
+
+By default, the API will be available at:
+
+```
+http://127.0.0.1:8000
+```
+
+---
+
+#### Run the Flash Sale Test
+
+Open another terminal and execute:
+
+```bash
+php artisan flash-sale:test
+```
+
+The command will:
+
+1. Remove previous test data.
+2. Create a product with a configurable inventory.
+3. Send multiple concurrent HTTP requests to the Order API.
+4. Wait until all requests finish.
+5. Display a summary of the results.
+
+---
+
+### Expected Result
+
+For example:
+
+- Concurrent Requests: **100**
+- Product Inventory: **10**
+
+Expected output:
+
+| Metric              | Expected |
+| ------------------- | -------: |
+| Total Requests      |      100 |
+| Successful Orders   |       10 |
+| Failed Orders       |       90 |
+| Remaining Inventory |        0 |
+| Orders in Database  |       10 |
+
+The command will finish with:
+
+```
+PASS - Race condition handled successfully.
+```
+
+This demonstrates that the application successfully prevents overselling and never allows the product inventory to become negative.
+
+---
+
+### Race Condition Protection
+
+The Order API prevents race conditions by:
+
+- Executing order creation inside a database transaction.
+- Locking the selected product row using `lockForUpdate()`.
+- Validating inventory after acquiring the database lock.
+- Updating inventory atomically before creating the order item.
+
+This ensures that even when many requests arrive simultaneously, only the available inventory can be purchased.
